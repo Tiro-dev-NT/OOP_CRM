@@ -1,0 +1,10 @@
+@startuml state
+title Vòng đời SupportTicket (luật R8)
+[*] --> Open : new SupportTicket(...)
+Open --> InProgress : StartProgress()\n[đã phân công]
+InProgress --> Resolved : Resolve(note)\n[note không rỗng]
+Resolved --> Closed : Close()
+Resolved --> InProgress : Reopen()\n[xóa ResolvedAt, ResolutionNote]
+Closed --> [*]
+note right of Open : AssignTo() được ở Open và InProgress
+@enduml

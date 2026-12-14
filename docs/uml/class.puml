@@ -1,0 +1,138 @@
+@startuml class
+title Sơ đồ lớp Crm.Core (khớp code thật)
+skinparam classAttributeIconSize 0
+hide empty members
+
+package Models {
+  interface IEntity {
+    +Id : int
+  }
+  abstract class Person {
+    +FullName : string
+    +Email : string
+    +Phone : string
+    +{abstract} Role : string
+    +ToString() : string
+  }
+  class Customer {
+    +Tier : CustomerTier
+    +Company : string
+    +CreatedAt : DateTime
+  }
+  class Agent {
+    +{static} DefaultMaxOpenTickets = 5
+    +Department : string
+    +MaxOpenTickets : int
+    +IsActive : bool <<private set>>
+    +Activate() / Deactivate()
+    +CanReassign : bool <<virtual>>
+  }
+  class Supervisor {
+    +CanReassign = true
+  }
+  abstract class Interaction {
+    +TicketId, AgentId : int
+    +Timestamp : DateTime
+    +Content : string
+    +{abstract} Channel
+    +Summary() : string <<virtual>>
+  }
+  class PhoneCallInteraction {
+    +DurationMinutes : int
+  }
+  class EmailInteraction {
+    +Subject : string
+  }
+  class ChatInteraction {
+    +MessageCount : int
+  }
+  class InteractionHistory {
+    -_items : List<Interaction>
+    +Add(i) / Count / Latest
+    +ByChannel(c)
+    +GetEnumerator()
+  }
+  class SupportTicket {
+    +Title, Description : string
+    +CustomerId : int
+    +Priority : TicketPriority
+    +AssignedAgentId : int? <<private set>>
+    +State : TicketState <<private set>>
+    +ResolvedAt / ResolutionNote <<private set>>
+    +History : InteractionHistory
+    +StateChanged : event
+    +AssignTo() StartProgress() Resolve() Close() Reopen()
+    -ChangeState(to)
+    +CompareTo(other) : int
+  }
+}
+package Data {
+  interface "IRepository<T>" as IRepo {
+    +Add(item)\n+GetById(id)\n+GetAll()\n+Find(predicate)\n+Update(item)\n+Remove(id)\n+Count
+  }
+  class "InMemoryRepository<T>" as MemRepo {
+    -_items : Dictionary<int,T>
+    -_nextId : int
+  }
+  class CrmDataContext
+  class JsonStorage {
+    +Save(data, path)
+    +Load(path) : CrmDataContext?
+  }
+  class SeedData <<static>>
+}
+package Services {
+  class CustomerService
+  class AgentService {
+    +CountOpenTickets()
+    +GetAvailable()
+  }
+  class TicketService {
+    +TicketStateChanged : event
+    +Attach(ticket)
+  }
+  class ReportService
+}
+package Logging {
+  interface INotifier {
+    +Notify(message)
+  }
+  class AuditLogger <<Singleton>> {
+    +{static} Instance
+    +Log(msg)
+    +OnTicketStateChanged(s, e)
+  }
+}
+class InteractionFactory <<static, Factory>> {
+    +{static} Create(channel, ...) : Interaction
+  }
+class CrmFacade <<Facade, partial>>
+class CrmBootstrap <<static>>
+
+IEntity <|.. Person
+IEntity <|.. Interaction
+IEntity <|.. SupportTicket
+Person <|-- Customer
+Person <|-- Agent
+Agent <|-- Supervisor
+Interaction <|-- PhoneCallInteraction
+Interaction <|-- EmailInteraction
+Interaction <|-- ChatInteraction
+SupportTicket *-- "1" InteractionHistory
+InteractionHistory o-- "*" Interaction
+IRepo <|.. MemRepo
+CrmDataContext o-- "4" IRepo
+InteractionFactory ..> Interaction : tạo
+TicketService ..> InteractionFactory
+TicketService --> AgentService
+TicketService ..> SupportTicket : nghe StateChanged
+AuditLogger ..> TicketService : subscriber
+CrmFacade --> CustomerService
+CrmFacade --> AgentService
+CrmFacade --> TicketService
+CrmFacade --> ReportService
+CrmFacade --> JsonStorage
+CrmFacade --> CrmDataContext
+CrmBootstrap ..> CrmFacade : tạo
+CrmBootstrap ..> SeedData
+@enduml

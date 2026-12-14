@@ -1,0 +1,31 @@
+@startuml sequence-resolve
+title Giải quyết ticket (TicketMenu → lõi → sự kiện → log → thông báo → JSON)
+actor "Nhân viên" as U
+participant TicketMenu
+participant CrmFacade
+participant TicketService
+participant "SupportTicket" as T
+participant AuditLogger
+participant ConsoleNotifier
+participant JsonStorage
+
+U -> TicketMenu : chọn 7, nhập Id + ghi chú
+TicketMenu -> CrmFacade : ResolveTicket(id, note)
+CrmFacade -> TicketService : Resolve(id, note)
+TicketService -> T : Resolve(note)
+T -> T : EnsureTransition(InProgress, Resolved)
+alt sai trạng thái hoặc ghi chú rỗng
+  T --> TicketMenu : InvalidStateTransitionException / ValidationException
+  TicketMenu -> U : InputHelper.Error (chữ đỏ)
+else hợp lệ
+  T -> T : ResolutionNote, ResolvedAt = Now
+  T -> T : ChangeState(Resolved)
+  T -> TicketService : StateChanged(e)
+  TicketService -> AuditLogger : OnTicketStateChanged(e)
+  AuditLogger -> AuditLogger : Log("Ticket #4: InProgress -> Resolved")
+  TicketService -> CrmFacade : TicketStateChanged(e)
+  CrmFacade -> ConsoleNotifier : Notify(...) (chữ vàng)
+  CrmFacade -> JsonStorage : Save(data, path)
+  TicketMenu -> U : InputHelper.Success (chữ xanh)
+end
+@enduml
