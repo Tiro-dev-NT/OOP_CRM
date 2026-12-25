@@ -113,10 +113,16 @@ namespace Crm.Core.Services
             _tickets.GetById(ticketId).Close();
         }
 
-        /// <summary>Mở lại ticket đã giải quyết.</summary>
+        /// <summary>Mở lại ticket đã giải quyết; người phụ trách phải còn nhận được việc (luật R5).</summary>
         public void Reopen(int ticketId)
         {
-            _tickets.GetById(ticketId).Reopen();
+            SupportTicket ticket = _tickets.GetById(ticketId);
+            // Ticket Resolved không tính vào số việc, nên mở lại nghĩa là người phụ trách nhận thêm một việc
+            if (ticket.State == TicketState.Resolved && ticket.AssignedAgentId is int agentId)
+            {
+                EnsureHasCapacity(_agents.GetById(agentId));
+            }
+            ticket.Reopen();
         }
 
         /// <summary>Ghi tương tác (luật R11).</summary>
@@ -197,13 +203,18 @@ namespace Crm.Core.Services
 
         private void EnsureAgentCanTake(Agent agent, SupportTicket ticket)
         {
+            if (ticket.AssignedAgentId == agent.Id && agent.IsActive)
+            {
+                return;   // giao lại cho chính người đang giữ: không tăng số việc
+            }
+            EnsureHasCapacity(agent);
+        }
+
+        private void EnsureHasCapacity(Agent agent)
+        {
             if (!agent.IsActive)
             {
                 throw new ValidationException($"{agent.FullName} đã ngừng hoạt động");
-            }
-            if (ticket.AssignedAgentId == agent.Id)
-            {
-                return;   // giao lại cho chính người đang giữ: không tăng số việc
             }
             int openCount = _agents.CountOpenTickets(agent.Id);
             if (openCount >= agent.MaxOpenTickets)

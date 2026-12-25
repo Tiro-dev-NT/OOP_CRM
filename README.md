@@ -43,7 +43,7 @@ Hai giao diện chỉ gọi `CrmFacade`. Lõi không gọi `Console` hay WinForm
 
 ## Luật nghiệp vụ R1–R16
 
-Toàn bộ nằm trong `Crm.Core`, giao diện không chứa luật nào. Vi phạm luật thì lõi ném đúng loại ngoại lệ kèm thông báo tiếng Việt. Đã kiểm bằng 58 phép thử tự động (58/58 đạt, 13/12/2026) và chạy trọn kịch bản demo 8 bước.
+Toàn bộ nằm trong `Crm.Core`, giao diện không chứa luật nào. Vi phạm luật thì lõi ném đúng loại ngoại lệ kèm thông báo tiếng Việt. Đã kiểm bằng 61 phép thử tự động (61/61 đạt, 25/12/2026) và chạy trọn kịch bản demo 8 bước.
 
 | Mã | Luật | Đặt ở đâu | Vi phạm thì ném |
 | --- | --- | --- | --- |
@@ -51,7 +51,7 @@ Toàn bộ nằm trong `Crm.Core`, giao diện không chứa luật nào. Vi ph�
 | R2 | Họ tên không rỗng; email có '@' và '.'; số điện thoại để trống hoặc đúng 10 chữ số bắt đầu bằng 0 | setter của `Person` | `ValidationException` |
 | R3 | Ticket mới luôn Open, chưa phân công; khách phải tồn tại | `TicketService.Create` | `NotFoundException` |
 | R4 | Khách VIP tạo ticket với ưu tiên thấp hơn High thì tự nâng lên High | `TicketService.Create` | (không ném) |
-| R5 | Phân công: nhân viên đang hoạt động và còn dưới `MaxOpenTickets`; ticket đang Open hoặc InProgress | `TicketService.Assign`, `SupportTicket.AssignTo` | `ValidationException`, `AgentOverloadedException`, `InvalidStateTransitionException` |
+| R5 | Phân công: nhân viên đang hoạt động và còn dưới `MaxOpenTickets`; ticket đang Open hoặc InProgress. Mở lại ticket thì người phụ trách cũng phải đang hoạt động và chưa đủ việc | `TicketService.Assign`, `TicketService.Reopen`, `SupportTicket.AssignTo` | `ValidationException`, `AgentOverloadedException`, `InvalidStateTransitionException` |
 | R6 | Tự động phân công: chọn nhân viên ít việc nhất; không còn ai thì báo lỗi | `TicketService.AutoAssign` | `AgentOverloadedException` |
 | R7 | Phân công lại: người thao tác phải là trưởng nhóm (`CanReassign`); người nhận phải thỏa R5 | `TicketService.Reassign` | `ValidationException` |
 | R8 | Chỉ 4 chuyển trạng thái hợp lệ: Open→InProgress, InProgress→Resolved, Resolved→Closed, Resolved→InProgress (mở lại) | `SupportTicket.ChangeState` | `InvalidStateTransitionException` |
